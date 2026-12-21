@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>UNO — Family Card Game</title>
+<style>
+  :root{--ink:#fff;--mut:#cfd8ff;--gold:#ffd23d;--red:#e5342b;--yellow:#f5b301;--green:#1faa59;--blue:#1c6dd9}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+    min-height:100dvh;padding:12px 12px 30px;
+    background:
+      radial-gradient(90% 55% at 50% 30%,rgba(255,210,61,.20),transparent 60%),
+      radial-gradient(120% 90% at 50% 0%,#1d7a4c 0%,#0d4d2e 45%,#062e1c 100%)}
+  .wrap{max-width:560px;margin:0 auto}
+  h1{font-size:58px;margin:4px 0 0;text-align:center;font-weight:900;font-style:italic;letter-spacing:1px;
+    text-shadow:0 3px 0 #b3122e,0 6px 14px rgba(0,0,0,.55)}
+  h1 .u{color:#ff4757}h1 .n{color:var(--gold)}h1 .o{color:#3ddc84}
+  .sub{text-align:center;color:var(--mut);margin:2px 0 14px;font-size:15px}
+  .panel{background:rgba(4,38,24,.72);border:1px solid rgba(255,255,255,.18);border-radius:22px;
+    padding:18px;margin:12px 0;box-shadow:0 14px 34px rgba(0,0,0,.45);backdrop-filter:blur(4px)}
+  label{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+  input{width:100%;font-size:20px;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.3);
+    background:rgba(0,0,0,.35);color:#fff;margin:6px 0 14px;text-align:center}
+  input.code{text-transform:uppercase;letter-spacing:5px;font-weight:900}
+  button{font:inherit;border:0;border-radius:16px;padding:16px 18px;font-size:19px;font-weight:800;
+    cursor:pointer;width:100%;margin:6px 0;color:#231a00;background:linear-gradient(180deg,#ffe066,var(--gold));
+    box-shadow:0 5px 0 #b8860b,0 10px 18px rgba(0,0,0,.35)}
+  button:active{transform:translateY(3px);box-shadow:0 2px 0 #b8860b}
+  button.teal{background:linear-gradient(180deg,#2ee6c8,#14b8a6);box-shadow:0 5px 0 #0b7a6e,0 10px 18px rgba(0,0,0,.35)}
+  button.red{background:linear-gradient(180deg,#ff6b5e,#e5342b);color:#fff;box-shadow:0 5px 0 #8f1610,0 10px 18px rgba(0,0,0,.35)}
+  button.ghost{background:transparent;color:var(--mut);border:2px solid rgba(255,255,255,.3);box-shadow:none;font-weight:600;font-size:16px}
+  button:disabled{opacity:.45}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .bigcode{font-size:52px;font-weight:900;letter-spacing:10px;text-align:center;color:var(--gold);margin:2px 0;
+    text-shadow:0 3px 0 rgba(0,0,0,.4)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+  .chip{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.3);color:#fff;border-radius:99px;
+    padding:9px 16px;font-size:16px;font-weight:700;width:auto;margin:0;box-shadow:none}
+  .muted{color:var(--mut);text-align:center;font-size:15px}
+  .banner{text-align:center;font-size:21px;font-weight:800;margin:8px 0;min-height:28px}
+  .rules{font-size:15px;line-height:1.55;color:var(--mut)}.rules b{color:#fff}
+  .qr{display:block;margin:8px auto;border-radius:14px;background:#fff;padding:8px}
+  /* players around the table */
+  .players{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+  .seat{background:rgba(0,0,0,.38);border:2px solid rgba(255,255,255,.22);border-radius:16px;
+    padding:7px 10px;text-align:center;min-width:76px;position:relative;transition:all .3s}
+  .seat.turn{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,210,61,.45),0 0 22px rgba(255,210,61,.65);
+    transform:translateY(-3px) scale(1.05)}
+  .seat .ava{font-size:26px;line-height:1}
+  .seat .nm{font-size:14px;font-weight:800;white-space:nowrap}
+  .seat .badge{position:absolute;top:-9px;right:-7px;background:#fff;color:#111;border-radius:99px;
+    font-size:13px;font-weight:900;padding:2px 8px;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .seat .badge.uno{background:#ff4757;color:#fff;animation:pulse .6s infinite alternate}
+  .seat .sc{font-size:12px;color:var(--mut)}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.18)}}
+  /* table centre */
+  .table{display:flex;align-items:center;justify-content:center;gap:26px;margin:14px 0 6px}
+  .pile{text-align:center}
+  .pile .lbl{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin-top:5px}
+  .dirarrow{font-size:34px;color:var(--gold);animation:spinSlow 7s linear infinite;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .dirarrow.ccw{animation-direction:reverse}
+  @keyframes spinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .colorring{width:58px;height:58px;border-radius:50%;margin:0 auto;border:5px solid #fff;
+    display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;
+    box-shadow:0 6px 16px rgba(0,0,0,.5);transition:background .3s}
+  /* cards */
+  .card{width:86px;height:128px;border-radius:14px;background:#fff;padding:5px;position:relative;
+    box-shadow:0 8px 18px rgba(0,0,0,.5);flex:0 0 auto;user-select:none}
+  .card .face{width:100%;height:100%;border-radius:10px;position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  .card .oval{position:absolute;width:118%;height:72%;background:rgba(255,255,255,.92);border-radius:50%;
+    transform:rotate(-24deg)}
+  .card .sym{position:relative;font-size:44px;font-weight:900;font-style:italic;
+    text-shadow:2px 2px 0 rgba(0,0,0,.25)}
+  .card .corner{position:absolute;font-size:17px;font-weight:900;font-style:italic;color:#fff;
+    text-shadow:1px 1px 0 rgba(0,0,0,.4);z-index:2}
+  .card .tl{top:3px;left:7px}.card .br{bottom:3px;right:7px;transform:rotate(180deg)}
+  .card .shape{position:absolute;bottom:4px;left:7px;font-size:13px;color:rgba(255,255,255,.95);z-index:2}
+  .card.big{width:112px;height:166px}.card.big .sym{font-size:58px}
+  .card.back .face{background:repeating-linear-gradient(45deg,#1a1a2e 0 10px,#23233f 10px 20px)}
+  .card.back .oval{background:#e5342b}
+  .card.back .sym{color:var(--gold);font-size:30px}
+  .card.play{animation:dealIn .45s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes dealIn{from{transform:translateY(-46px) rotate(-9deg) scale(.8);opacity:0}
+    to{transform:none;opacity:1}}
+  .hand{display:flex;gap:8px;overflow-x:auto;padding:22px 6px 14px;scrollbar-width:none}
+  .hand::-webkit-scrollbar{display:none}
+  .hand .card{width:74px;height:110px;cursor:pointer;transition:transform .18s,box-shadow .18s}
+  .hand .card .sym{font-size:36px}
+  .hand .card.ok{transform:translateY(-16px);box-shadow:0 0 0 3px var(--gold),0 16px 24px rgba(0,0,0,.55)}
+  .hand .card.no{opacity:.55;filter:saturate(.6)}
+  .hand .card.drawn{box-shadow:0 0 0 3px #2ee6c8,0 16px 24px rgba(0,0,0,.55)}
+  .unobtn{font-size:34px;padding:20px;background:linear-gradient(180deg,#ff6b5e,#d90429);color:#fff;
+    border-radius:99px;animation:pulse .45s infinite alternate;letter-spacing:2px}
+  .catchbtn{background:linear-gradient(180deg,#ff9f43,#f97316);color:#fff}
+  .picker{display:flex;gap:10px;justify-content:center;margin:12px 0}
+  .picker button{width:70px;height:70px;border-radius:50%;font-size:26px;color:#fff;padding:0;
+    border:4px solid #fff}
+  .feed{text-align:left;max-height:150px;overflow-y:auto}
+  .feed .f{padding:6px 10px;margin:5px 0;border-radius:10px;background:rgba(0,0,0,.35);font-size:16px}
+  .winner{font-size:36px;font-weight:900;text-align:center;margin:10px 0}
+  .scoretable{width:100%;font-size:18px;border-collapse:collapse}
+  .scoretable td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.15)}
+  .scoretable td:last-child{text-align:right;font-weight:900}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
+  .confetti i{position:absolute;top:-14px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="confetti" class="confetti hidden"></div>
+<script>
+"use strict";
+/* ===== UNO multiplayer — sync via Firestore REST (same Firebase project as
+   the Thermodynamics Formula Trainer & Taboo; state in
+   rooms/UNO-<code>/profiles/state, JSON in name field, version in xp).
+   Polling sync, last-write-wins with a version counter. Bots run on host. */
+var FB_KEY="AIzaSyB2Cdud4AVZx3D9DhjC-rH0RazAycbmTag";
+var FB_BASE="https://firestore.googleapis.com/v1/projects/thermodynamics-formula-trainer/databases/(default)/documents";
+var COLORS=["R","Y","G","B"];
+var COLOR_NAME={R:"Red",Y:"Yellow",G:"Green",B:"Blue"};
+var COLOR_HEX={R:"#e5342b",Y:"#f5b301",G:"#1faa59",B:"#1c6dd9"};
+var COLOR_SHAPE={R:"●",Y:"▲",G:"■",B:"◆"};
+var BOT_NAMES=["🤖 Congee","🤖 Noodle","🤖 Ayako"], MAX_BOTS=3, MAX_PLAYERS=6;
+var MATCH_TARGET=300, UNO_WINDOW_MS=6000;
+var AVATARS=["🦁","🐼","🦊","🐸","🦄","🐙"];
+
+var app=document.getElementById("app");
+var me=null, roomCode=null, state=null, lastVersion=-1;
+var pollTimer=null, tickTimer=null, pickWildIdx=-1, confettiFor=0;
+
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function uid(){return "p"+Math.random().toString(36).slice(2,10)}
+function roomPath(){return FB_BASE+"/rooms/UNO-"+encodeURIComponent(roomCode)+"/profiles/state"}
+function playerById(id){return state?(state.players||[]).filter(function(p){return p.id===id})[0]:null}
+function myIdx(){return state?state.players.map(function(p){return p.id}).indexOf(me.id):-1}
+function curPlayer(){return state.players[state.turnIdx]}
+function saveLocal(){try{localStorage.setItem("uno-me",JSON.stringify(me));
+  if(roomCode)localStorage.setItem("uno-room",roomCode)}catch(e){}}
+
+/* ---- sync ---- */
+function pushState(){
+  state.version=(state.version||0)+1; lastVersion=state.version;
+  state.updatedBy=me.id; state.updatedAt=Date.now();
+  var doc={fields:{name:{stringValue:JSON.stringify(state)},
+    xp:{integerValue:String(state.version)},
+    wins:{integerValue:"0"},losses:{integerValue:"0"},
+    color:{stringValue:"uno-state-v1"},
+    updatedAt:{stringValue:new Date().toISOString()}}};
+  var mask=["name","xp","wins","losses","color","updatedAt"]
+    .map(function(k){return "updateMask.fieldPaths="+k}).join("&");
+  return fetch(roomPath()+"?key="+FB_KEY+"&"+mask,{method:"PATCH",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(doc)})
+    .then(function(r){if(!r.ok)throw new Error(r.status)});
+}
+function pullState(){
+  return fetch(roomPath()+"?key="+FB_KEY).then(function(r){
+    if(r.status===404)return null;
+    if(!r.ok)throw new Error(r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j||!j.fields||!j.fields.name)return null;
+    return JSON.parse(j.fields.name.stringValue);
+  });
+}
+function applyRemote(s){
+  if(!s)return;
+  if(s.version>lastVersion||(s.version===lastVersion&&s.updatedBy!==me.id&&
+      (!state||s.updatedAt>(state.updatedAt||0)))){
+    state=s; lastVersion=s.version; render();
+  }
+}
+function startPolling(){
+  clearInterval(pollTimer);
+  pollTimer=setInterval(function(){
+    if(!roomCode)return;
+    pullState().then(applyRemote).catch(function(){});
+  },800);
+  clearInterval(tickTimer);
+  tickTimer=setInterval(tick,250);
+}
+/* ---- deck / cards ----
+   Card codes: R0..R9, RS=Skip, RR=Reverse, RD=Draw Two, W=Wild, W4=Wild Draw Four */
+function buildDeck(){
+  var d=[];
+  COLORS.forEach(function(c){
+    d.push(c+"0");
+    for(var n=1;n<=9;n++){d.push(c+n);d.push(c+n)}
+    ["S","R","D"].forEach(function(a){d.push(c+a);d.push(c+a)});
+  });
+  for(var i=0;i<4;i++){d.push("W");d.push("W4")}
+  return d; /* 108 */
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+  var t=a[i];a[i]=a[j];a[j]=t}return a}
+function cardColor(card){return card[0]==="W"?null:card[0]}
+function cardVal(card){return card[0]==="W"?card:card.slice(1)}
+function cardPoints(card){
+  var v=cardVal(card);
+  if(v==="W"||v==="W4")return 50;
+  if(v==="S"||v==="R"||v==="D")return 20;
+  return parseInt(v,10);
+}
+function cardLabel(card){
+  var v=cardVal(card);
+  if(v==="W")return "Wild";
+  if(v==="W4")return "Wild +4";
+  return COLOR_NAME[card[0]]+" "+({S:"Skip",R:"Reverse",D:"Draw Two"}[v]||v);
+}
+function topCard(){return state.discard[state.discard.length-1]}
+function playable(card){
+  if(card[0]==="W")return true;
+  if(card[0]===state.currentColor)return true;
+  return cardVal(card)===cardVal(topCard());
+}
+function feed(text){
+  state.feed=state.feed||[];state.feed.push(text);
+  if(state.feed.length>24)state.feed=state.feed.slice(-24);
+  state.msg=text;
+}
+function drawCards(playerId,count){
+  var hand=state.hands[playerId];
+  for(var i=0;i<count;i++){
+    if(!state.drawPile.length){
+      if(state.discard.length<=1)break;
+      var top=state.discard.pop();
+      state.drawPile=shuffle(state.discard);
+      state.discard=[top];
+      feed("🔀 Draw pile reshuffled!");
+    }
+    hand.push(state.drawPile.pop());
+  }
+}
+function advance(steps){
+  var n=state.players.length;
+  state.turnIdx=((state.turnIdx+state.direction*steps)%n+n)%n;
+  state.drawnIdx=-1;
+  var p=curPlayer();
+  if(p&&p.bot)state.botAt=Date.now()+1100+Math.random()*900;
+}
+
+/* ---- round setup ---- */
+function startRound(){
+  var deck=shuffle(buildDeck());
+  state.hands={};state.discard=[];state.direction=1;state.uno=null;
+  state.drawnIdx=-1;state.pendingColorFor=null;state.roundWinner=null;
+  state.players.forEach(function(p){state.hands[p.id]=[]});
+  for(var r=0;r<7;r++)state.players.forEach(function(p){state.hands[p.id].push(deck.pop())});
+  var starter=deck.pop();
+  while(starter==="W4"){deck.unshift(starter);starter=deck.pop()} /* reshuffle W4 starter */
+  state.discard=[starter];state.drawPile=deck;
+  state.phase="playing";state.feed=[];
+  var n=state.players.length;
+  var first=((state.dealerIdx+1)%n+n)%n;
+  state.turnIdx=first;
+  var v=cardVal(starter);
+  if(starter==="W"){
+    state.currentColor=null;state.pendingColorFor=state.players[first].id;
+    feed("🌈 Wild starter! "+state.players[first].name+" picks the first color.");
+  }else{
+    state.currentColor=starter[0];
+    if(v==="S"){feed("🚫 Skip starter — "+state.players[first].name+" is skipped!");
+      state.turnIdx=((first+1)%n+n)%n;}
+    else if(v==="R"){state.direction=-1;
+      state.turnIdx=((state.dealerIdx-1)%n+n)%n;
+      feed("🔄 Reverse starter — direction flipped!");}
+    else if(v==="D"){drawCards(state.players[first].id,2);
+      feed("➕2 starter — "+state.players[first].name+" draws 2 and is skipped!");
+      state.turnIdx=((first+1)%n+n)%n;}
+    else feed("🃏 Round "+state.round+" — "+curPlayer().name+" starts. Top card: "+cardLabel(starter));
+  }
+  var p=curPlayer();if(p&&p.bot)state.botAt=Date.now()+1400;
+  if(state.pendingColorFor){var pp=playerById(state.pendingColorFor);
+    if(pp&&pp.bot)state.botAt=Date.now()+1200;}
+}
+function startMatch(){
+  state.players.forEach(function(p){p.score=0});
+  state.round=1;state.dealerIdx=Math.floor(Math.random()*state.players.length);
+  startRound();pushState().then(render);
+}
+function nextRound(){
+  state.round++;state.dealerIdx=(state.dealerIdx+1)%state.players.length;
+  startRound();pushState().then(render);
+}
+
+/* ---- core play ---- */
+function playCardFrom(playerId,idx,chosenColor){
+  var hand=state.hands[playerId],card=hand[idx];
+  if(!card||!playable(card))return false;
+  hand.splice(idx,1);
+  state.discard.push(card);
+  var p=playerById(playerId);
+  var v=cardVal(card);
+  if(card[0]==="W"){
+    state.currentColor=chosenColor||"R";
+    feed(p.name+" played "+cardLabel(card)+" → "+COLOR_NAME[state.currentColor]+" "+COLOR_SHAPE[state.currentColor]);
+  }else{
+    state.currentColor=card[0];
+    feed(p.name+" played "+cardLabel(card));
+  }
+  /* UNO window */
+  if(hand.length===1){
+    state.uno={playerId:playerId,until:Date.now()+UNO_WINDOW_MS,called:false,
+      botForget:!!p.bot&&Math.random()<0.3,
+      botCallAt:Date.now()+700+Math.random()*700};
+  }else if(state.uno&&state.uno.playerId===playerId)state.uno=null;
+  /* effects (draw effects land even if this empties the hand) */
+  var n=state.players.length;
+  var nextIdx=((state.turnIdx+state.direction)%n+n)%n;
+  var next=state.players[nextIdx];
+  if(v==="D"){drawCards(next.id,2);feed("➕2! "+next.name+" draws 2 and loses a turn.");}
+  if(v==="W4"){drawCards(next.id,4);feed("➕4! "+next.name+" draws 4 and loses a turn.");}
+  if(hand.length===0){endRound(playerId);return true}
+  if(v==="S"){feed("🚫 "+next.name+" is skipped!");advance(2)}
+  else if(v==="R"){
+    if(n===2){feed("🔄 Reverse = skip with 2 players — "+p.name+" goes again!");advance(2)}
+    else{state.direction*=-1;feed("🔄 Direction reversed!");advance(1)}
+  }
+  else if(v==="D"||v==="W4")advance(2);
+  else advance(1);
+  return true;
+}
+function endRound(winnerId){
+  var pts=0,detail=[];
+  state.players.forEach(function(p){
+    if(p.id===winnerId)return;
+    var s=state.hands[p.id].reduce(function(a,c){return a+cardPoints(c)},0);
+    pts+=s;detail.push(p.name+" "+s);
+  });
+  var w=playerById(winnerId);w.score=(w.score||0)+pts;
+  state.roundWinner=winnerId;state.roundPoints=pts;state.roundDetail=detail;
+  state.uno=null;
+  feed("🏆 "+w.name+" wins the round and scores "+pts+" points!");
+  state.phase=w.score>=MATCH_TARGET?"matchEnd":"roundEnd";
+}
+function doDraw(playerId){
+  drawCards(playerId,1);
+  var hand=state.hands[playerId],card=hand[hand.length-1];
+  var p=playerById(playerId);
+  if(card&&playable(card)){
+    state.drawnIdx=hand.length-1;
+    feed(p.name+" drew a card… it can be played!");
+  }else{
+    feed(p.name+" drew a card and passes.");
+    advance(1);
+  }
+}
+function doPass(playerId){
+  feed(playerById(playerId).name+" passes.");
+  advance(1);
+}
+/* ---- human actions ---- */
+function tapCard(idx){
+  if(state.phase!=="playing"||state.pendingColorFor)return;
+  if(curPlayer().id!==me.id)return;
+  var hand=state.hands[me.id],card=hand[idx];
+  if(state.drawnIdx>=0&&idx!==state.drawnIdx)return;
+  if(!playable(card))return;
+  if(card[0]==="W"){pickWildIdx=idx;render();return}
+  playCardFrom(me.id,idx);pushState().then(render);
+}
+function pickColor(c){
+  if(state.pendingColorFor===me.id){
+    state.currentColor=c;state.pendingColorFor=null;
+    feed(me.name+" chose "+COLOR_NAME[c]+" "+COLOR_SHAPE[c]+" to start.");
+    pushState().then(render);return;
+  }
+  if(pickWildIdx<0)return;
+  var idx=pickWildIdx;pickWildIdx=-1;
+  playCardFrom(me.id,idx,c);pushState().then(render);
+}
+function cancelPick(){pickWildIdx=-1;render()}
+function tapDraw(){
+  if(state.phase!=="playing"||state.pendingColorFor)return;
+  if(curPlayer().id!==me.id||state.drawnIdx>=0)return;
+  doDraw(me.id);pushState().then(render);
+}
+function tapPass(){
+  if(state.phase!=="playing"||curPlayer().id!==me.id||state.drawnIdx<0)return;
+  doPass(me.id);pushState().then(render);
+}
+function callUno(){
+  if(state.uno&&state.uno.playerId===me.id&&!state.uno.called){
+    state.uno.called=true;feed("📣 "+me.name+" yells UNO!");
+    pushState().then(render);
+  }
+}
+function catchUno(){
+  if(!state.uno||state.uno.called||state.uno.playerId===me.id)return;
+  var culprit=playerById(state.uno.playerId);
+  drawCards(culprit.id,2);
+  feed("👉 Caught! "+culprit.name+" forgot UNO and draws 2!");
+  state.uno=null;pushState().then(render);
+}
+
+/* ---- lobby admin ---- */
+function bots(){return state.players.filter(function(p){return p.bot})}
+function addBot(){
+  if(state.phase!=="lobby"||me.id!==state.hostId)return;
+  if(bots().length>=MAX_BOTS||state.players.length>=MAX_PLAYERS)return;
+  var used=state.players.map(function(p){return p.name});
+  var name=BOT_NAMES.filter(function(x){return used.indexOf(x)<0})[0];
+  if(!name)return;
+  state.players.push({id:"bot"+Math.random().toString(36).slice(2,9),name:name,bot:true,score:0});
+  pushState().then(render);
+}
+function removePlayer(id){
+  if(me.id!==state.hostId||id===me.id)return;
+  var idx=state.players.map(function(p){return p.id}).indexOf(id);
+  if(idx<0)return;
+  var wasCurrent=state.phase==="playing"&&state.turnIdx===idx;
+  state.players.splice(idx,1);
+  if(state.hands)delete state.hands[id];
+  if(state.uno&&state.uno.playerId===id)state.uno=null;
+  if(state.pendingColorFor===id)state.pendingColorFor=null;
+  if(state.phase==="playing"){
+    if(state.players.length<2){state.phase="lobby"}
+    else{
+      if(idx<state.turnIdx)state.turnIdx--;
+      if(state.turnIdx>=state.players.length)state.turnIdx=0;
+      if(wasCurrent){state.drawnIdx=-1;
+        var p=curPlayer();if(p&&p.bot)state.botAt=Date.now()+1200;}
+    }
+  }
+  feed("👋 A player was removed by the host.");
+  pushState().then(render);
+}
+
+/* ---- bots (host phone only) ---- */
+function botBestColor(hand){
+  var counts={R:0,Y:0,G:0,B:0};
+  hand.forEach(function(c){if(c[0]!=="W")counts[c[0]]++});
+  return COLORS.slice().sort(function(a,b){return counts[b]-counts[a]})[0];
+}
+function botChoose(bot){
+  var hand=state.hands[bot.id];
+  var idxs=hand.map(function(c,i){return i}).filter(function(i){return playable(hand[i])});
+  if(!idxs.length)return -1;
+  var n=state.players.length;
+  var next=state.players[((state.turnIdx+state.direction)%n+n)%n];
+  var nextCount=state.hands[next.id].length;
+  function rank(i){
+    var v=cardVal(hand[i]);
+    if(nextCount<=1||(nextCount===2&&Math.random()<0.5)){ /* attack a player about to win */
+      if(v==="W4")return 100;if(v==="D")return 95;if(v==="S")return 90;
+      if(v==="R")return 85;if(v==="W")return 60;return 40;
+    }
+    if(v==="W")return 5;               /* save wilds */
+    if(v==="W4")return 3;
+    if(v==="D"||v==="S"||v==="R")return 30;
+    return 50+parseInt(v,10);          /* shed big numbers first */
+  }
+  idxs.sort(function(a,b){return rank(b)-rank(a)});
+  return idxs[0];
+}
+function botAct(bot){
+  if(state.pendingColorFor===bot.id){
+    state.currentColor=botBestColor(state.hands[bot.id]);
+    state.pendingColorFor=null;
+    feed(bot.name+" chose "+COLOR_NAME[state.currentColor]+" to start.");
+    pushState().then(render);return;
+  }
+  if(state.drawnIdx>=0){ /* bot just drew a playable card */
+    var idx=state.drawnIdx,card=state.hands[bot.id][idx];
+    playCardFrom(bot.id,idx,card[0]==="W"?botBestColor(state.hands[bot.id]):null);
+    pushState().then(render);return;
+  }
+  var choice=botChoose(bot);
+  if(choice<0){
+    doDraw(bot.id);
+    if(state.drawnIdx>=0)state.botAt=Date.now()+900; /* play drawn card next tick */
+    pushState().then(render);return;
+  }
+  var c=state.hands[bot.id][choice];
+  playCardFrom(bot.id,choice,c[0]==="W"?botBestColor(state.hands[bot.id]):null);
+  pushState().then(render);
+}
+function tick(){
+  if(!state||state.phase!=="playing"||me.id!==state.hostId)return;
+  var now=Date.now();
+  /* UNO window: bot auto-call, bot catch, expiry penalty */
+  if(state.uno&&!state.uno.called){
+    var u=playerById(state.uno.playerId);
+    if(u&&u.bot&&!state.uno.botForget&&now>=state.uno.botCallAt){
+      state.uno.called=true;feed("📣 "+u.name+" yells UNO!");
+      pushState().then(render);return;
+    }
+    if(u&&!u.bot&&now>state.uno.until-2500&&bots().length&&Math.random()<0.012){
+      var catcher=bots()[0];
+      drawCards(u.id,2);
+      feed("👉 "+catcher.name+" caught "+u.name+" — no UNO! Draw 2.");
+      state.uno=null;pushState().then(render);return;
+    }
+    if(now>state.uno.until){
+      if(u){drawCards(u.id,2);feed("⏰ "+u.name+" forgot to yell UNO — draws 2!")}
+      state.uno=null;pushState().then(render);return;
+    }
+  }
+  if(state.pendingColorFor){
+    var pp=playerById(state.pendingColorFor);
+    if(pp&&pp.bot&&now>=(state.botAt||0))botAct(pp);
+    return;
+  }
+  var p=curPlayer();
+  if(p&&p.bot&&now>=(state.botAt||0))botAct(p);
+}
+/* ---- rendering ---- */
+function cardHTML(card,cls,onclick){
+  var v=cardVal(card),sym,bg,fg;
+  if(card==="W"){sym="🌈";bg="conic-gradient(#e5342b 0 25%,#f5b301 0 50%,#1faa59 0 75%,#1c6dd9 0)";fg="#fff"}
+  else if(card==="W4"){sym="+4";bg="conic-gradient(#e5342b 0 25%,#f5b301 0 50%,#1faa59 0 75%,#1c6dd9 0)";fg="#111"}
+  else{
+    bg=COLOR_HEX[card[0]];fg=COLOR_HEX[card[0]];
+    sym={S:"🚫",R:"🔄",D:"+2"}[v]||v;
+  }
+  var corner=card==="W"?"W":(card==="W4"?"+4":({S:"🚫",R:"🔄",D:"+2"}[v]||v));
+  var shape=card[0]==="W"?"★":COLOR_SHAPE[card[0]]+" "+card[0];
+  return '<div class="card '+(cls||"")+'" '+(onclick?'onclick="'+onclick+'"':"")+
+    ' title="'+esc(cardLabel(card))+'"><div class="face" style="background:'+bg+'">'+
+    '<div class="oval"></div><div class="corner tl">'+corner+'</div>'+
+    '<div class="sym" style="color:'+fg+'">'+sym+'</div>'+
+    '<div class="shape">'+shape+'</div>'+
+    '<div class="corner br">'+corner+'</div></div></div>';
+}
+function backHTML(cls){
+  return '<div class="card back '+(cls||"")+'"><div class="face"><div class="oval"></div>'+
+    '<div class="sym">UNO</div></div></div>';
+}
+function seatsHTML(){
+  return '<div class="players">'+state.players.map(function(p,i){
+    var count=state.hands&&state.hands[p.id]?state.hands[p.id].length:0;
+    var isTurn=state.phase==="playing"&&state.turnIdx===i;
+    return '<div class="seat'+(isTurn?" turn":"")+'">'+
+      (state.phase==="playing"||state.phase==="roundEnd"?
+        '<div class="badge'+(count===1?" uno":"")+'">'+count+'</div>':"")+
+      '<div class="ava">'+(p.bot?"🤖":AVATARS[i%AVATARS.length])+'</div>'+
+      '<div class="nm">'+esc(p.name.replace("🤖 ",""))+(p.id===me.id?" (you)":"")+'</div>'+
+      '<div class="sc">'+(p.score||0)+' pts'+(p.id===state.hostId?" · host":"")+'</div></div>';
+  }).join("")+'</div>';
+}
+function scoreTableHTML(){
+  var sorted=state.players.slice().sort(function(a,b){return (b.score||0)-(a.score||0)});
+  return '<table class="scoretable">'+sorted.map(function(p){
+    return '<tr><td>'+esc(p.name)+'</td><td>'+(p.score||0)+' / '+MATCH_TARGET+'</td></tr>';
+  }).join("")+'</table>';
+}
+function feedHTML(){
+  if(!state.feed||!state.feed.length)return "";
+  return '<div class="panel feed">'+state.feed.slice(-6).map(function(f){
+    return '<div class="f">'+esc(f)+'</div>'}).join("")+'</div>';
+}
+function rulesHTML(){
+  return '<div class="panel rules"><b>How to play</b><br>'+
+    '🃏 Match the top card by <b>color, number, or symbol</b>. Tap a glowing card to play it.<br>'+
+    '🚫 Skip · 🔄 Reverse · ➕2 Draw Two · 🌈 Wild (pick a color) · ➕4 Wild Draw Four.<br>'+
+    '🎴 No card to play? Tap the draw pile. If the drawn card works, you may play it or pass.<br>'+
+    '📣 Down to <b>one card</b>? Smash the <b>UNO!</b> button fast — anyone can tap <b>Catch!</b> '+
+    'first and you draw 2. Bots sometimes forget… catch them!<br>'+
+    '🏆 Empty your hand to win the round and score everyone else\'s leftover cards '+
+    '(actions 20, wilds 50). First to <b>'+MATCH_TARGET+'</b> wins the match.<br>'+
+    '🤖 Bots are scripted (not live AI) and run on the host\'s phone — keep the host in the game.</div>';
+}
+function joinLink(){return location.origin+location.pathname+"?room="+roomCode}
+function copyLink(btn){
+  function done(){btn.textContent="Link copied ✓ — send it to everyone!"}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(joinLink()).then(done,function(){prompt("Copy this join link:",joinLink())});
+  else prompt("Copy this join link:",joinLink());
+}
+function celebrate(key){
+  if(confettiFor===key)return;confettiFor=key;
+  var box=document.getElementById("confetti");if(!box)return;
+  var colors=["#e5342b","#f5b301","#1faa59","#1c6dd9","#ffd23d","#ff6b9d"];
+  var html="";
+  for(var i=0;i<70;i++){
+    html+='<i style="left:'+(Math.random()*100)+'%;background:'+colors[i%colors.length]+
+      ';animation-duration:'+(2.2+Math.random()*2)+'s;animation-delay:'+(Math.random()*0.7)+'s"></i>';
+  }
+  box.innerHTML=html;box.classList.remove("hidden");
+  setTimeout(function(){box.classList.add("hidden");box.innerHTML=""},5200);
+}
+function render(){
+  if(!state)return;
+  var isHost=me.id===state.hostId;
+  var h='<h1><span class="u">U</span><span class="n">N</span><span class="o">O</span></h1>';
+  if(state.phase==="lobby"){
+    h+='<p class="sub">Room code — everyone joins on their own phone:</p>'+
+      '<div class="bigcode">'+roomCode+'</div>'+
+      '<img class="qr" width="168" height="168" alt="Join QR code" '+
+      'src="https://api.qrserver.com/v1/create-qr-code/?size=168x168&margin=0&data='+
+      encodeURIComponent(joinLink())+'" onerror="this.style.display=\'none\'">'+
+      '<p class="muted">📷 Scan to join, or open the link / type the code</p>'+
+      '<button class="teal" onclick="copyLink(this)">🔗 Copy join link</button>'+
+      '<div class="panel"><label>Players ('+state.players.length+'/'+MAX_PLAYERS+')</label>'+
+      seatsHTML()+
+      state.players.map(function(p){
+        return (isHost&&p.id!==me.id)?
+          '<button class="ghost" onclick="removePlayer(\''+p.id+'\')">✕ Remove '+esc(p.name)+'</button>':"";
+      }).join("")+
+      (isHost?'<button onclick="addBot()" '+
+        ((bots().length>=MAX_BOTS||state.players.length>=MAX_PLAYERS)?"disabled":"")+
+        '>🤖 Add bot player ('+bots().length+'/'+MAX_BOTS+')</button>'+
+        '<button class="red" onclick="startMatch()" '+(state.players.length<2?"disabled":"")+
+        '>▶ Start game'+(state.players.length<2?" (need 2+ players)":"")+'</button>'
+        :'<p class="muted">Waiting for the host to start…</p>')+
+      '</div>'+rulesHTML()+
+      '<button class="ghost" onclick="leaveGame()">Leave</button>';
+    app.innerHTML=h;return;
+  }
+  /* in game / round end / match end */
+  h+=seatsHTML();
+  if(state.phase==="playing"){
+    var mine=curPlayer().id===me.id;
+    var top=topCard();
+    h+='<div class="banner">'+(state.pendingColorFor?
+        (state.pendingColorFor===me.id?"🌈 Pick the starting color!":
+          "🌈 "+esc(playerById(state.pendingColorFor).name)+" is picking a color…")
+        :mine?"⭐ Your turn!":"⏳ "+esc(curPlayer().name)+"'s turn")+'</div>'+
+      '<div class="table">'+
+        '<div class="pile"><div onclick="tapDraw()">'+backHTML("big")+'</div>'+
+          '<div class="lbl">Draw · '+state.drawPile.length+'</div></div>'+
+        '<div><div class="dirarrow'+(state.direction<0?" ccw":"")+'">'+
+          (state.direction>0?"↻":"↺")+'</div>'+
+          '<div class="colorring" style="background:'+
+          (state.currentColor?COLOR_HEX[state.currentColor]:"#333")+'">'+
+          (state.currentColor?COLOR_SHAPE[state.currentColor]:"?")+'</div>'+
+          '<div class="lbl" style="text-align:center;font-size:12px;color:var(--mut)">'+
+          (state.currentColor?COLOR_NAME[state.currentColor]:"picking…")+'</div></div>'+
+        '<div class="pile">'+cardHTML(top,"big play")+
+          '<div class="lbl">'+esc(cardLabel(top))+'</div></div>'+
+      '</div>';
+    if(state.msg)h+='<p class="muted">'+esc(state.msg)+'</p>';
+    /* UNO moment */
+    if(state.uno&&!state.uno.called){
+      if(state.uno.playerId===me.id)
+        h+='<button class="unobtn" onclick="callUno()">📣 UNO!</button>';
+      else
+        h+='<button class="catchbtn" onclick="catchUno()">👉 Catch '+
+          esc(playerById(state.uno.playerId).name)+' — no UNO!</button>';
+    }
+    /* color picker */
+    if(pickWildIdx>=0||state.pendingColorFor===me.id){
+      h+='<div class="panel"><div class="banner">Pick a color</div><div class="picker">'+
+        COLORS.map(function(c){
+          return '<button style="background:'+COLOR_HEX[c]+'" onclick="pickColor(\''+c+'\')">'+
+            COLOR_SHAPE[c]+'</button>'}).join("")+'</div>'+
+        (pickWildIdx>=0?'<button class="ghost" onclick="cancelPick()">Cancel</button>':"")+'</div>';
+    }
+    /* my hand */
+    var hand=state.hands[me.id]||[];
+    h+='<div class="hand">'+hand.map(function(card,i){
+      var ok=mine&&!state.pendingColorFor&&playable(card)&&
+        (state.drawnIdx<0||state.drawnIdx===i);
+      return cardHTML(card,(ok?"ok":"no")+(state.drawnIdx===i?" drawn":""),"tapCard("+i+")");
+    }).join("")+'</div>';
+    if(mine&&state.drawnIdx>=0)
+      h+='<button class="teal" onclick="tapPass()">Pass (keep drawn card)</button>';
+    else if(mine&&!state.pendingColorFor)
+      h+='<p class="muted">Tap a glowing card — or tap the draw pile if none glow.</p>';
+    h+=feedHTML();
+    if(isHost)h+='<div class="panel"><label>Host controls</label>'+
+      state.players.map(function(p){
+        return p.id!==me.id?'<button class="ghost" onclick="removePlayer(\''+p.id+
+          '\')">✕ Remove '+esc(p.name)+' (stuck?)</button>':"";
+      }).join("")+'</div>';
+  }
+  if(state.phase==="roundEnd"||state.phase==="matchEnd"){
+    var w=playerById(state.roundWinner);
+    celebrate(state.round*1000+(state.roundWinner?state.roundWinner.length:0)+state.version);
+    h+='<div class="panel"><div class="winner">🏆 '+esc(w?w.name:"")+
+      (state.phase==="matchEnd"?" wins the match!":" wins round "+state.round+"!")+'</div>'+
+      '<p class="muted">+'+state.roundPoints+' points'+
+      (state.roundDetail&&state.roundDetail.length?
+        " (leftover cards: "+esc(state.roundDetail.join(", "))+")":"")+'</p>'+
+      scoreTableHTML()+
+      (isHost?(state.phase==="matchEnd"?
+        '<button class="red" onclick="startMatch()">🔁 New match</button>':
+        '<button class="red" onclick="nextRound()">▶ Next round</button>')
+        :'<p class="muted">Waiting for the host…</p>')+'</div>'+feedHTML();
+  }
+  h+='<button class="ghost" onclick="leaveGame()">Leave game</button>';
+  app.innerHTML=h;
+}
+function leaveGame(){
+  roomCode=null;state=null;lastVersion=-1;pickWildIdx=-1;
+  try{localStorage.removeItem("uno-room")}catch(e){}
+  history.replaceState(null,"",location.pathname);
+  renderHome();
+}
+/* ---- home / join ---- */
+var NAMES=["Walter","Kelly","Rachel","Rylee","Ronan"];
+function renderHome(prefillCode){
+  var name=me&&me.name?me.name:"";
+  app.innerHTML='<h1><span class="u">U</span><span class="n">N</span><span class="o">O</span></h1>'+
+    '<p class="sub">The family card game — one phone each, anywhere!</p>'+
+    '<div class="panel"><label>Your name</label>'+
+    '<input id="name" placeholder="e.g. Walter" value="'+esc(name)+'" autocomplete="off">'+
+    '<div class="chips">'+NAMES.map(function(n){
+      return '<button class="chip" onclick="pickName(\''+n+'\')">'+n+'</button>'}).join("")+'</div>'+
+    '<button onclick="createGame()">🎉 Create a game</button>'+
+    '<div class="muted" style="margin:10px 0">— or join with a room code —</div>'+
+    '<input id="code" class="code" placeholder="CODE" maxlength="6" value="'+
+      esc(prefillCode||"")+'" autocomplete="off">'+
+    '<button class="teal" onclick="joinGame()">Join game</button>'+
+    '<p class="muted" id="err"></p></div>'+rulesHTML();
+}
+function pickName(n){$("#name").value=n}
+function readName(){
+  var n=($("#name").value||"").trim();
+  if(!n){$("#err").textContent="Enter your name first!";return null}
+  if(!me||me.name!==n)me={id:me?me.id:uid(),name:n};
+  saveLocal();return n;
+}
+function genCode(){
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",c="";
+  for(var i=0;i<5;i++)c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function createGame(){
+  if(!readName())return;
+  roomCode=genCode();saveLocal();
+  state={phase:"lobby",hostId:me.id,round:0,dealerIdx:0,direction:1,turnIdx:0,
+    players:[{id:me.id,name:me.name,score:0}],hands:{},drawPile:[],discard:[],
+    currentColor:null,drawnIdx:-1,pendingColorFor:null,uno:null,feed:[],msg:"",
+    roundWinner:null,roundPoints:0,roundDetail:[],botAt:0,version:0};
+  history.replaceState(null,"","?room="+roomCode);
+  pushState().then(function(){render();startPolling()})
+    .catch(function(){$("#err").textContent="Couldn't create the game — check your connection and try again."});
+}
+function joinGame(){
+  if(!readName())return;
+  var code=($("#code").value||"").trim().toUpperCase();
+  if(!code){$("#err").textContent="Enter the room code!";return}
+  roomCode=code;saveLocal();
+  pullState().then(function(s){
+    if(!s){$("#err").textContent="No game found with code "+code+" — check the code and try again.";return}
+    state=s;lastVersion=s.version;
+    var existing=playerById(me.id)||
+      s.players.filter(function(p){return !p.bot&&p.name===me.name})[0];
+    if(existing){
+      /* rejoin: reclaim the same slot (same device id, or same name) */
+      if(existing.id!==me.id){
+        var oldId=existing.id;
+        existing.id=me.id;
+        if(s.hands&&s.hands[oldId]){s.hands[me.id]=s.hands[oldId];delete s.hands[oldId]}
+        if(s.hostId===oldId)s.hostId=me.id;
+        if(s.uno&&s.uno.playerId===oldId)s.uno.playerId=me.id;
+        if(s.pendingColorFor===oldId)s.pendingColorFor=me.id;
+        return pushState();
+      }
+      return;
+    }
+    if(s.phase!=="lobby"){$("#err").textContent="That game already started — ask the host for a new room, or join with your exact name to rejoin.";state=null;return}
+    if(s.players.length>=MAX_PLAYERS){$("#err").textContent="That room is full ("+MAX_PLAYERS+" players).";state=null;return}
+    s.players.push({id:me.id,name:me.name,score:0});
+    return pushState();
+  }).then(function(){
+    if(state){history.replaceState(null,"","?room="+roomCode);render();startPolling()}
+  }).catch(function(){$("#err").textContent="Couldn't join — check your connection and try again."});
+}
+
+/* ---- boot ---- */
+(function(){
+  try{me=JSON.parse(localStorage.getItem("uno-me")||"null")}catch(e){}
+  var m=/[?&]room=([A-Za-z0-9]+)/.exec(location.search||"");
+  var saved=null;try{saved=localStorage.getItem("uno-room")}catch(e){}
+  var code=m?m[1].toUpperCase():saved;
+  if(code&&me&&me.name){
+    roomCode=code;
+    pullState().then(function(s){
+      if(s&&s.players.some(function(p){return p.id===me.id})){
+        state=s;lastVersion=s.version;render();startPolling();
+      }else{roomCode=null;renderHome(code)}
+    }).catch(function(){renderHome(code)});
+  }else renderHome(code||"");
+})();
+</script>
+</body>
+</html>
